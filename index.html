@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معيار - تطبيق ذكي للاستعداد للاختبارات</title>
+    <!-- استيراد خط Tajawal العربي -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Tajawal', 'sans-serif'] },
+                    colors: {
+                        primary: { 50: '#EEF2FF', 100: '#E0E7FF', 500: '#6366F1', 600: '#4F46E5', 700: '#4338CA' },
+                        secondary: { 500: '#3B82F6', 600: '#2563EB' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #F8FAFC;
+            color: #1E293B;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        main { flex: 1; }
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .hero-gradient {
+            background: radial-gradient(circle at top right, #EEF2FF 0%, #F8FAFC 50%, #EFF6FF 100%);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.15);
+        }
+        .page-view {
+            display: none;
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+        .page-view.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-primary-600 selection:text-white">
+
+    <!-- إشعارات عائمة -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 1. شريط التنقل العلوي الثابت -->
+    <header class="glass-nav sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- الشعار -->
+                <button onclick="navigateTo('home')" class="flex items-center gap-3 group text-right">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-600 to-secondary-600 flex items-center justify-center text-white shadow-lg shadow-primary-600/20 group-hover:scale-105 transition-transform">
+                        <i data-lucide="compass" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <span class="text-2xl font-extrabold bg-gradient-to-l from-primary-600 to-secondary-600 bg-clip-text text-transparent">معيار</span>
+                        <span class="block text-[11px] text-slate-500 font-medium -mt-1">الاستعداد الذكي للاختبارات</span>
+                    </div>
+                </button>
+
+                <!-- روابط سطح المكتب -->
+                <nav class="hidden xl:flex items-center gap-1 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/60">
+                    <button onclick="navigateTo('home')" data-page="home" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-bold transition-all">الرئيسية</button>
+                    <button onclick="navigateTo('assessment')" data-page="assessment" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">تحديد المستوى</button>
+                    <button onclick="navigateTo('tutors')" data-page="tutors" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">المعلمون</button>
+                    <button onclick="navigateTo('study-plan')" data-page="study-plan" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">خطة المذاكرة</button>
+                    <button onclick="navigateTo('qbank')" data-page="qbank" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">بنك الأسئلة</button>
+                    <button onclick="navigateTo('about')" data-page="about" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition-all">عن المشروع والفريق</button>
+                </nav>
+
+                <!-- زر حسابي + قائمة الجوال -->
+                <div class="flex items-center gap-3">
+                    <button onclick="navigateTo('account')" id="header-account-btn" class="hidden sm:inline-flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-md shadow-primary-600/20 transition-all">
+                        <i data-lucide="user" class="w-4 h-4"></i>
+                        <span id="header-account-text">تسجيل الدخول</span>
+                    </button>
+                    <button id="mobile-menu-btn" class="xl:hidden p-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors" aria-label="القائمة">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- قائمة الجوال المنسدلة -->
+        <div id="mobile-menu" class="hidden xl:hidden bg-white border-t border-slate-100 px-4 pt-3 pb-5 space-y-1.5 shadow-xl">
+            <button onclick="navigateTo('home')" data-page="home" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-bold">الرئيسية</button>
+            <button onclick="navigateTo('assessment')" data-page="assessment" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold">اختبار تحديد المستوى</button>
+            <button onclick="navigateTo('tutors')" data-page="tutors" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold">المعلمون والمدربون</button>
+            <button onclick="navigateTo('study-plan')" data-page="study-plan" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold">خطة المذاكرة الشخصية</button>
+            <button onclick="navigateTo('qbank')" data-page="qbank" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold">بنك الأسئلة</button>
+            <button onclick="navigateTo('about')" data-page="about" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold">عن المشروع والفريق</button>
+            <button onclick="navigateTo('account')" data-page="account" class="mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold text-primary-600 bg-primary-50">تسجيل الدخول / حسابي</button>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي (تبديل الصفحات) -->
+    <main>
+        <!-- ========================================= -->
+        <!-- الصفحة 1: الرئيسية -->
+        <!-- ========================================= -->
+        <section id="page-home" class="page-view active hero-gradient py-12 lg:py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid lg:grid-cols-12 gap-12 items-center">
+                    <div class="lg:col-span-7 text-center lg:text-right space-y-6">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-primary-100 shadow-sm text-primary-700 text-sm font-bold">
+                            <span class="w-2 h-2 rounded-full bg-primary-600 animate-pulse"></span>
+                            <span>منصة متكاملة لاختبارات القدرات، التحصيلي، و STEP</span>
+                        </div>
+                        
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 leading-tight">
+                            معيار - طريقك الذكي للتميز في 
+                            <span class="bg-gradient-to-l from-primary-600 to-secondary-600 bg-clip-text text-transparent">القدرات، التحصيلي، و STEP</span>
+                        </h1>
+                        
+                        <p class="text-lg sm:text-xl text-slate-600 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                            نجمع لك كل مصادر الاستعداد في مكان واحد؛ حدد مستواك بدقة، اكتشف نقاط قوتك وضعفك، واحصل على خطة مذاكرة تفصل على مقاسك تحت إشراف نخبة من المعلمين.
+                        </p>
+                        
+                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
+                            <button onclick="navigateTo('assessment')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-l from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 text-white font-bold text-base px-8 py-4 rounded-2xl shadow-lg shadow-primary-600/25 transition-all transform hover:-translate-y-0.5">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                <span>ابدأ اختبار تحديد المستوى</span>
+                            </button>
+                            <button onclick="navigateTo('qbank')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-bold text-base px-7 py-4 rounded-2xl border border-slate-200 shadow-sm transition-all">
+                                <i data-lucide="book-open-check" class="w-5 h-5 text-primary-600"></i>
+                                <span>استكشف بنك الأسئلة</span>
+                            </button>
+                        </div>
+
+                        <!-- إحصائيات سريعة للمنصة -->
+                        <div class="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200/70 max-w-lg mx-auto lg:mx-0">
+                            <div>
+                                <div class="text-2xl font-black text-slate-900">+5,000</div>
+                                <div class="text-xs sm:text-sm text-slate-500 font-medium">سؤال وتمرين</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-black text-primary-600">3 مسارات</div>
+                                <div class="text-xs sm:text-sm text-slate-500 font-medium">قدرات، تحصيلي، STEP</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-black text-secondary-600">98%</div>
+                                <div class="text-xs sm:text-sm text-slate-500 font-medium">رضا الطلاب</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5">
+                        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-2xl shadow-slate-200/70 border border-slate-100">
+                            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center">
+                                        <i data-lucide="trending-up" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-800">مؤشر الجاهزية الذكي</h3>
+                                        <p class="text-xs text-slate-400">محاكاة تطور أداء الطالب</p>
+                                    </div>
+                                </div>
+                                <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">+24% تحسن</span>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                    <div class="flex justify-between text-sm font-bold mb-1.5">
+                                        <span class="text-slate-700">القدرات العامة (كمي ولفظي)</span>
+                                        <span class="text-primary-600">88%</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="bg-primary-600 h-full rounded-full" style="width: 88%"></div>
+                                    </div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                    <div class="flex justify-between text-sm font-bold mb-1.5">
+                                        <span class="text-slate-700">الاختبار التحصيلي</span>
+                                        <span class="text-secondary-600">76%</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="bg-secondary-600 h-full rounded-full" style="width: 76%"></div>
+                                    </div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                                    <div class="flex justify-between text-sm font-bold mb-1.5">
+                                        <span class="text-slate-700">اختبار كفايات اللغة STEP</span>
+                                        <span class="text-indigo-500">92%</span>
+                                    </div>
+                                    <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                        <div class="bg-indigo-500 h-full rounded-full" style="width: 92%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                                <span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> خطة مذاكرة محدثة تلقائياً</span>
+                                <button onclick="navigateTo('study-plan')" class="text-primary-600 font-bold hover:underline">صمم خطتك الآن &larr;</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقات المزايا الأساسية الأربع -->
+                <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-16">
+                    <div onclick="navigateTo('assessment')" class="cursor-pointer bg-white p-6 rounded-3xl border border-slate-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mb-4">
+                            <i data-lucide="target" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-2">اختبار تحديد المستوى</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">تقييم دقيق يقيس مستواك الفعلي ويحدد مهاراتك القوية والمهارات التي تحتاج تركيز.</p>
+                    </div>
+
+                    <div onclick="navigateTo('study-plan')" class="cursor-pointer bg-white p-6 rounded-3xl border border-slate-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-secondary-600 flex items-center justify-center mb-4">
+                            <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-2">خطة مذاكرة شخصية</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">جدول دراسي ذكي يُبنى بناءً على نتيجتك والوقت المتبقي لاختبارك بدون تشتت.</p>
+                    </div>
+
+                    <div onclick="navigateTo('tutors')" class="cursor-pointer bg-white p-6 rounded-3xl border border-slate-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                            <i data-lucide="users" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-2">نخبة المعلمين والمدربين</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">اختر المدرب الأنسب لأسلوب تعلمك، سواء كنت تفضل التأسيس العميق أو التجميعات.</p>
+                    </div>
+
+                    <div onclick="navigateTo('qbank')" class="cursor-pointer bg-white p-6 rounded-3xl border border-slate-100 shadow-sm card-hover">
+                        <div class="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center mb-4">
+                            <i data-lucide="database" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mb-2">بنك الأسئلة والتجريبي</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed">تدريب مستمر على أسئلة محاكية للاختبار الفعلي مع تصحيح فوري وشرح مبسط لكل سؤال.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- الصفحة 2: اختبار تحديد المستوى -->
+        <!-- ========================================= -->
+        <section id="page-assessment" class="page-view py-14 bg-white">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-12">
+                    <span class="text-primary-600 font-bold text-sm bg-primary-50 px-4 py-1.5 rounded-full">الخطوة الأولى للنجاح</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mt-4">اختبار تحديد المستوى الذكي</h2>
+                    <p class="text-slate-600 mt-3 text-base sm:text-lg">اختر الاختبار المستهدف وأجب على 5 أسئلة تقييمية لنحلل مستواك ونقترح لك خطة المذاكرة المناسبة فوراً.</p>
+                </div>
+
+                <!-- شاشة اختيار نوع الاختبار -->
+                <div id="quiz-selection" class="grid md:grid-cols-3 gap-6">
+                    <button onclick="startAssessment('qudurat')" class="text-right p-7 rounded-3xl bg-slate-50 hover:bg-primary-50/70 border-2 border-slate-200/80 hover:border-primary-600 transition-all group">
+                        <div class="w-14 h-14 rounded-2xl bg-primary-600 text-white flex items-center justify-center mb-5 shadow-md shadow-primary-600/20 group-hover:scale-110 transition-transform">
+                            <i data-lucide="brain-circuit" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-2">القدرات العامة</h3>
+                        <p class="text-sm text-slate-600 mb-5 leading-relaxed">يقيس القدرة التحليلية والاستدلالية في القسمين الكمي واللفظي.</p>
+                        <span class="inline-flex items-center gap-1.5 text-sm font-bold text-primary-600">
+                            <span>ابدأ الاختبار (5 أسئلة)</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </span>
+                    </button>
+
+                    <button onclick="startAssessment('tahsili')" class="text-right p-7 rounded-3xl bg-slate-50 hover:bg-blue-50/70 border-2 border-slate-200/80 hover:border-secondary-600 transition-all group">
+                        <div class="w-14 h-14 rounded-2xl bg-secondary-600 text-white flex items-center justify-center mb-5 shadow-md shadow-secondary-600/20 group-hover:scale-110 transition-transform">
+                            <i data-lucide="atom" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-2">الاختبار التحصيلي</h3>
+                        <p class="text-sm text-slate-600 mb-5 leading-relaxed">يقيس حصيلتك العلمية في الرياضيات، الفيزياء، الكيمياء، والأحياء.</p>
+                        <span class="inline-flex items-center gap-1.5 text-sm font-bold text-secondary-600">
+                            <span>ابدأ الاختبار (5 أسئلة)</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </span>
+                    </button>
+
+                    <button onclick="startAssessment('step')" class="text-right p-7 rounded-3xl bg-slate-50 hover:bg-indigo-50/70 border-2 border-slate-200/80 hover:border-indigo-600 transition-all group">
+                        <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mb-5 shadow-md shadow-indigo-600/20 group-hover:scale-110 transition-transform">
+                            <i data-lucide="languages" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-2">اختبار STEP</h3>
+                        <p class="text-sm text-slate-600 mb-5 leading-relaxed">يقيس كفايتك في اللغة الإنجليزية (القواعد، المفردات، واستيعاب المقروء).</p>
+                        <span class="inline-flex items-center gap-1.5 text-sm font-bold text-indigo-600">
+                            <span>ابدأ الاختبار (5 أسئلة)</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- شاشة الأسئلة -->
+                <div id="quiz-active" class="hidden bg-slate-50 rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-lg">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-200">
+                        <div>
+                            <span id="quiz-category-badge" class="px-3 py-1 rounded-lg bg-primary-100 text-primary-700 text-xs font-bold">القدرات العامة</span>
+                            <h3 id="quiz-progress-text" class="text-lg font-extrabold text-slate-800 mt-1">السؤال 1 من 5</h3>
+                        </div>
+                        <button onclick="resetAssessment()" class="text-sm text-slate-500 hover:text-red-600 font-semibold flex items-center gap-1">
+                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                            <span>إلغاء الاختبار</span>
+                        </button>
+                    </div>
+
+                    <div class="w-full h-2.5 bg-slate-200 rounded-full my-6 overflow-hidden">
+                        <div id="quiz-progress-bar" class="bg-primary-600 h-full transition-all duration-300" style="width: 20%"></div>
+                    </div>
+
+                    <div class="mb-6">
+                        <span id="question-skill-tag" class="inline-block text-xs font-bold text-slate-500 bg-white px-3 py-1 rounded-md border border-slate-200 mb-3">المهارة</span>
+                        <p id="question-text" class="text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed" dir="auto"></p>
+                    </div>
+
+                    <div id="options-container" class="space-y-3"></div>
+
+                    <div class="mt-8 flex justify-between items-center">
+                        <span class="text-xs text-slate-500">اختر إجابة واحدة للمتابعة</span>
+                        <button id="next-question-btn" onclick="nextQuestion()" disabled class="px-7 py-3 rounded-xl bg-primary-600 disabled:bg-slate-300 text-white font-bold transition-all flex items-center gap-2">
+                            <span>السؤال التالي</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شاشة النتيجة -->
+                <div id="quiz-result" class="hidden bg-gradient-to-br from-primary-50 via-white to-blue-50 rounded-3xl p-6 sm:p-10 border border-primary-100 shadow-xl">
+                    <div class="text-center max-w-xl mx-auto">
+                        <div class="w-20 h-20 rounded-full bg-white shadow-md flex items-center justify-center mx-auto mb-4 text-primary-600">
+                            <i data-lucide="award" class="w-10 h-10"></i>
+                        </div>
+                        <h3 class="text-2xl sm:text-3xl font-black text-slate-900">نتيجة تقييم مستواك</h3>
+                        <p id="result-exam-name" class="text-slate-600 font-medium mt-1"></p>
+                        
+                        <div class="my-6 inline-flex items-baseline gap-2 bg-white px-8 py-4 rounded-2xl shadow-sm border border-slate-100">
+                            <span id="result-score" class="text-5xl font-black text-primary-600">80%</span>
+                            <span id="result-raw" class="text-slate-500 font-bold"></span>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6 mt-6">
+                        <div class="bg-white p-6 rounded-2xl border border-emerald-100 shadow-sm">
+                            <div class="flex items-center gap-2 text-emerald-600 font-extrabold mb-3">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                                <h4>نقاط القوة لديك</h4>
+                            </div>
+                            <ul id="strengths-list" class="space-y-2 text-sm text-slate-700"></ul>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-2xl border border-amber-100 shadow-sm">
+                            <div class="flex items-center gap-2 text-amber-600 font-extrabold mb-3">
+                                <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                                <h4>مهارات تحتاج إلى تطوير</h4>
+                            </div>
+                            <ul id="weaknesses-list" class="space-y-2 text-sm text-slate-700"></ul>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 bg-primary-600 text-white p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <h4 class="font-extrabold text-lg">خطتك الذكية جاهزة بناءً على نتيجتك!</h4>
+                            <p id="result-recommendation" class="text-primary-100 text-sm mt-1"></p>
+                        </div>
+                        <div class="flex gap-3 w-full sm:w-auto">
+                            <button onclick="applyResultToPlan()" class="flex-1 sm:flex-initial bg-white text-primary-700 hover:bg-primary-50 font-bold px-5 py-3 rounded-xl text-sm transition-all whitespace-nowrap">
+                                الانتقال لخطة المذاكرة
+                            </button>
+                            <button onclick="resetAssessment()" class="bg-primary-700 hover:bg-primary-800 text-white font-bold px-4 py-3 rounded-xl text-sm transition-all">
+                                إعادة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- الصفحة 3: المعلمون والمدربون -->
+        <!-- ========================================= -->
+        <section id="page-tutors" class="page-view py-14 bg-slate-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                    <div>
+                        <span class="text-secondary-600 font-bold text-sm bg-blue-100/70 px-4 py-1.5 rounded-full">اختر من يناسب أسلوبك</span>
+                        <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mt-4">نخبة المعلمين والمدربين</h2>
+                        <p class="text-slate-600 mt-2 max-w-2xl">فلتر المدربين حسب التخصص، اطلع على التقييم وأسلوب الشرح، واختر المدرب المناسب لخطتك.</p>
+                    </div>
+
+                    <!-- فلاتر التخصص -->
+                    <div class="flex flex-wrap gap-2" id="tutor-filter-tabs">
+                        <button onclick="filterTutorsBySpecialty('all')" data-spec="all" class="tutor-tab px-4 py-2.5 rounded-xl text-sm font-bold bg-primary-600 text-white shadow-sm transition-all">الكل</button>
+                        <button onclick="filterTutorsBySpecialty('قدرات')" data-spec="قدرات" class="tutor-tab px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-primary-50 transition-all">القدرات</button>
+                        <button onclick="filterTutorsBySpecialty('تحصيلي')" data-spec="تحصيلي" class="tutor-tab px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-primary-50 transition-all">التحصيلي</button>
+                        <button onclick="filterTutorsBySpecialty('STEP')" data-spec="STEP" class="tutor-tab px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-primary-50 transition-all">STEP</button>
+                    </div>
+                </div>
+
+                <div id="tutors-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- الصفحة 4: خطة المذاكرة الشخصية -->
+        <!-- ========================================= -->
+        <section id="page-study-plan" class="page-view py-14 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-12">
+                    <span class="text-primary-600 font-bold text-sm bg-primary-50 px-4 py-1.5 rounded-full">تنظيم ذكي للوقت</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mt-4">خطة المذاكرة الشخصية</h2>
+                    <p class="text-slate-600 mt-3">حدد نوع الاختبار وموعده وسيبني لك "معيار" جدول مذاكرة أسبوعي تفاعلي لمتابعة إنجازك.</p>
+                </div>
+
+                <div class="grid lg:grid-cols-12 gap-8 items-start">
+                    <div class="lg:col-span-4 bg-slate-50 p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm">
+                        <h3 class="text-xl font-extrabold text-slate-900 mb-6 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-primary-600"></i>
+                            <span>خصائص خطتك الدراسية</span>
+                        </h3>
+
+                        <form id="plan-form" onsubmit="generateStudyPlan(event)" class="space-y-5">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">الاختبار المستهدف</label>
+                                <select id="plan-exam" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-primary-600">
+                                    <option value="qudurat">القدرات العامة (كمي + لفظي)</option>
+                                    <option value="tahsili">الاختبار التحصيلي (علمي)</option>
+                                    <option value="step">اختبار كفايات اللغة STEP</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">مستواك الحالي</label>
+                                <select id="plan-level" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-primary-600">
+                                    <option value="beginner">مبتدئ (أحتاج تأسيس من الصفر)</option>
+                                    <option value="intermediate" selected>متوسط (لدي خلفية وأحتاج تدريب)</option>
+                                    <option value="advanced">متقدم (أركز على التجميعات)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">موعد الاختبار المتوقع</label>
+                                <input type="date" id="plan-date" required class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-primary-600">
+                                <p id="days-remaining-hint" class="text-xs text-primary-600 font-semibold mt-1.5"></p>
+                            </div>
+
+                            <button type="submit" class="w-full bg-gradient-to-l from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 text-white font-bold py-3.5 rounded-xl shadow-md shadow-primary-600/20 transition-all flex items-center justify-center gap-2">
+                                <i data-lucide="wand-2" class="w-5 h-5"></i>
+                                <span>توليد خطة المذاكرة</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="lg:col-span-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                            <div>
+                                <span id="active-plan-badge" class="text-xs font-bold text-primary-600 bg-primary-50 px-3 py-1 rounded-lg">خطة مقترحة: القدرات العامة</span>
+                                <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">جدول المهام الأسبوعي التفاعلي</h3>
+                            </div>
+                            <div class="bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-100">
+                                <div class="text-xs text-slate-500 font-semibold">نسبة الإنجاز</div>
+                                <div class="flex items-center gap-3 mt-1">
+                                    <div class="w-28 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                                        <div id="plan-progress-bar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
+                                    </div>
+                                    <span id="plan-progress-text" class="text-sm font-black text-emerald-600">0%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="plan-tasks-container" class="mt-6 space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- الصفحة 5: بنك الأسئلة -->
+        <!-- ========================================= -->
+        <section id="page-qbank" class="page-view py-14 bg-slate-50">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-2xl mx-auto mb-10">
+                    <span class="text-indigo-600 font-bold text-sm bg-indigo-100/70 px-4 py-1.5 rounded-full">تدريب عملي فوري</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mt-4">بنك الأسئلة والاختبارات التجريبية</h2>
+                    <p class="text-slate-600 mt-3">تدرب على أسئلة مصنفة بدقة، اختر إجابتك واحصل على تصحيح فوري مع شرح طريقة الحل.</p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-10">
+                    <button onclick="filterQbank('all')" data-cat="all" class="qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-primary-600 text-white shadow-sm transition-all">الكل</button>
+                    <button onclick="filterQbank('qudurat-quant')" data-cat="qudurat-quant" class="qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-primary-50 border border-slate-200 transition-all">قدرات - كمي</button>
+                    <button onclick="filterQbank('qudurat-verbal')" data-cat="qudurat-verbal" class="qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-primary-50 border border-slate-200 transition-all">قدرات - لفظي</button>
+                    <button onclick="filterQbank('tahsili-sci')" data-cat="tahsili-sci" class="qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-primary-50 border border-slate-200 transition-all">تحصيلي - علمي</button>
+                    <button onclick="filterQbank('step-eng')" data-cat="step-eng" class="qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-primary-50 border border-slate-200 transition-all">STEP - إنجليزي</button>
+                </div>
+
+                <div id="qbank-list" class="space-y-6"></div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- الصفحة 6: عن المشروع والفريق -->
+        <!-- ========================================= -->
+        <section id="page-about" class="page-view py-14 bg-white">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-14">
+                    <span class="text-primary-600 font-bold text-sm bg-primary-50 px-4 py-1.5 rounded-full">رؤيتنا وفريق العمل</span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-slate-900 mt-4">عن مشروع "معيار"</h2>
+                    <p class="text-slate-600 mt-3 text-base sm:text-lg leading-relaxed">
+                        منصة تعليمية ذكية تهدف إلى جمع كل ما يحتاجه الطالب للاستعداد لاختبارات القدرات والتحصيلي و STEP في مكان واحد، بعيداً عن التشتت بين المصادر المختلفة.
+                    </p>
+                </div>
+
+                <!-- أهداف المشروع والنتائج المرجوة -->
+                <div class="grid md:grid-cols-2 gap-8 mb-16">
+                    <div class="bg-slate-50 p-8 rounded-3xl border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-2xl bg-primary-100 text-primary-600 flex items-center justify-center mb-5">
+                            <i data-lucide="target" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mb-4">أهداف المشروع</h3>
+                        <ul class="space-y-3 text-slate-700 text-sm sm:text-base">
+                            <li class="flex items-start gap-2.5"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary-600 shrink-0 mt-0.5"></i><span>توفير اختبار لتحديد مستوى الطالب ومعرفة نقاط القوة والضعف لديه.</span></li>
+                            <li class="flex items-start gap-2.5"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary-600 shrink-0 mt-0.5"></i><span>توفير مجموعة من المعلمين والمدربين المتخصصين لاختيار الأنسب للطالب.</span></li>
+                            <li class="flex items-start gap-2.5"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary-600 shrink-0 mt-0.5"></i><span>تقديم خطة مذاكرة شخصية تناسب مستوى الطالب وموعد اختباره.</span></li>
+                            <li class="flex items-start gap-2.5"><i data-lucide="check-circle-2" class="w-5 h-5 text-primary-600 shrink-0 mt-0.5"></i><span>توفير بنك أسئلة واختبارات تجريبية تساعد على التدريب المستمر.</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-slate-50 p-8 rounded-3xl border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-100 text-secondary-600 flex items-center justify-center mb-5">
+                            <i data-lucide="rocket" class="w-6 h-6"></i>
+                        </div>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mb-4">النتائج المرجوة</h3>
+                        <ul class="space-y-3 text-slate-700 text-sm sm:text-base">
+                            <li class="flex items-start gap-2.5"><i data-lucide="sparkles" class="w-5 h-5 text-secondary-600 shrink-0 mt-0.5"></i><span>جمع مصادر الاستعداد للاختبارات في منصة واحدة متكاملة.</span></li>
+                            <li class="flex items-start gap-2.5"><i data-lucide="sparkles" class="w-5 h-5 text-secondary-600 shrink-0 mt-0.5"></i><span>تقليل تشتت الطلاب بين المواقع والمنصات المختلفة.</span></li>
+                            <li class="flex items-start gap-2.5"><i data-lucide="sparkles" class="w-5 h-5 text-secondary-600 shrink-0 mt-0.5"></i><span>تحسين مستوى الطلاب من خلال التدريب والمتابعة المستمرة.</span></li>
+                            <li class="flex items-start gap-2.5"><i data-lucide="sparkles" class="w-5 h-5 text-secondary-600 shrink-0 mt-0.5"></i><span>زيادة جاهزية الطلاب وثقتهم قبل دخول قاعة الاختبار.</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- فريق العمل -->
+                <div class="text-center mb-10">
+                    <h3 class="text-2xl sm:text-3xl font-black text-slate-900">فريق العمل القائم على "معيار"</h3>
+                    <p class="text-slate-500 mt-2 text-sm sm:text-base">نخبة من المبدعات اللاتي عملن بشغف لتحقيق هذا المشروع</p>
+                </div>
+
+                <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-12" id="team-grid">
+                    <!-- يتم تعبئة الفريق بالأسماء الرسمية عبر JS -->
+                </div>
+
+                <!-- بطاقة الإشراف -->
+                <div class="max-w-xl mx-auto bg-gradient-to-l from-primary-600 to-secondary-600 text-white rounded-3xl p-7 text-center shadow-xl shadow-primary-600/20">
+                    <div class="w-14 h-14 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="graduation-cap" class="w-8 h-8 text-white"></i>
+                    </div>
+                    <p class="text-primary-100 text-sm font-bold">تحت إشراف معلمة المادة</p>
+                    <h4 class="text-2xl font-black mt-1">أشواق الهذلي</h4>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- الصفحة 7: تسجيل الدخول / حسابي -->
+        <!-- ========================================= -->
+        <section id="page-account" class="page-view py-14 bg-slate-50">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                <!-- واجهة تسجيل الدخول / إنشاء حساب -->
+                <div id="auth-box" class="max-w-md mx-auto bg-white rounded-3xl p-8 border border-slate-200 shadow-lg">
+                    <div class="text-center mb-8">
+                        <div class="w-14 h-14 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="user-circle" class="w-8 h-8"></i>
+                        </div>
+                        <h2 id="auth-title" class="text-2xl font-black text-slate-900">تسجيل الدخول إلى معيار</h2>
+                        <p class="text-sm text-slate-500 mt-1">ادخل لحسابك لمتابعة تقدمك وخطتك والمدرب المختار</p>
+                    </div>
+
+                    <div class="flex bg-slate-100 p-1 rounded-xl mb-6">
+                        <button type="button" onclick="switchAuthMode('login')" id="tab-login" class="flex-1 py-2 rounded-lg text-sm font-bold bg-white text-primary-600 shadow-sm transition-all">تسجيل دخول</button>
+                        <button type="button" onclick="switchAuthMode('signup')" id="tab-signup" class="flex-1 py-2 rounded-lg text-sm font-semibold text-slate-600 transition-all">إنشاء حساب</button>
+                    </div>
+
+                    <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                        <div id="auth-name-group" class="hidden">
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">الاسم الكامل</label>
+                            <input type="text" id="auth-name" placeholder="مثال: وجنات الشريف" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-600">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">البريد الإلكتروني</label>
+                            <input type="email" id="auth-email" required placeholder="student@meyar.edu.sa" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-600" dir="ltr">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+                            <input type="password" id="auth-password" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary-600" dir="ltr">
+                        </div>
+                        <button type="submit" id="auth-submit-btn" class="w-full bg-gradient-to-l from-primary-600 to-secondary-600 hover:from-primary-700 hover:to-secondary-700 text-white font-bold py-3.5 rounded-xl shadow-md transition-all">
+                            دخول إلى حسابي
+                        </button>
+                    </form>
+                </div>
+
+                <!-- لوحة ملف الطالب (تظهر بعد تسجيل الدخول) -->
+                <div id="profile-dashboard" class="hidden space-y-6">
+                    <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6">
+                        <div class="flex items-center gap-4 text-center sm:text-right">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-600 to-secondary-600 text-white flex items-center justify-center text-2xl font-black shadow-lg">
+                                <span id="profile-avatar">ط</span>
+                            </div>
+                            <div>
+                                <h2 id="profile-name" class="text-2xl font-black text-slate-900">أهلاً بك يا طالب معيار</h2>
+                                <p id="profile-email" class="text-sm text-slate-500">student@meyar.edu.sa</p>
+                            </div>
+                        </div>
+                        <button onclick="logoutUser()" class="px-5 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-bold text-sm transition-all flex items-center gap-2">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span>تسجيل الخروج</span>
+                        </button>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <!-- آخر اختبار تحديد مستوى -->
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary-600 flex items-center justify-center mb-3">
+                                <i data-lucide="award" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-xs text-slate-500 font-bold">آخر نتيجة تحديد مستوى</div>
+                            <div id="profile-last-score" class="text-2xl font-black text-slate-900 mt-1">لم يتم الاختبار بعد</div>
+                            <button onclick="navigateTo('assessment')" class="mt-4 text-xs font-bold text-primary-600 hover:underline">ابدأ / أعد الاختبار &larr;</button>
+                        </div>
+
+                        <!-- تقدم خطة المذاكرة -->
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-3">
+                                <i data-lucide="check-square" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-xs text-slate-500 font-bold">نسبة إنجاز خطة المذاكرة</div>
+                            <div id="profile-plan-progress" class="text-2xl font-black text-emerald-600 mt-1">20%</div>
+                            <button onclick="navigateTo('study-plan')" class="mt-4 text-xs font-bold text-emerald-600 hover:underline">إكمال المهام اليومية &larr;</button>
+                        </div>
+
+                        <!-- المدرب المختار -->
+                        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+                                <i data-lucide="user-check" class="w-5 h-5"></i>
+                            </div>
+                            <div class="text-xs text-slate-500 font-bold">المدرب المختار</div>
+                            <div id="profile-selected-tutor" class="text-lg font-black text-slate-900 mt-1">لم تختر مدرباً بعد</div>
+                            <button onclick="navigateTo('tutors')" class="mt-4 text-xs font-bold text-indigo-600 hover:underline">استعراض المعلمين &larr;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- تذييل الصفحة الثابت -->
+    <footer class="bg-slate-900 text-slate-300 pt-12 pb-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-3 gap-8 pb-8 border-b border-slate-800">
+                <div>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-secondary-500 flex items-center justify-center text-white">
+                            <i data-lucide="compass" class="w-5 h-5"></i>
+                        </div>
+                        <span class="text-xl font-black text-white">معيار</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">تطبيق ذكي يجمع مصادر الاستعداد لاختبارات القدرات العامة، التحصيلي، و STEP في منصة واحدة.</p>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold mb-3 text-sm">روابط سريعة</h4>
+                    <div class="grid grid-cols-2 gap-2 text-xs sm:text-sm text-slate-400">
+                        <button onclick="navigateTo('home')" class="text-right hover:text-white transition-colors">الرئيسية</button>
+                        <button onclick="navigateTo('assessment')" class="text-right hover:text-white transition-colors">تحديد المستوى</button>
+                        <button onclick="navigateTo('tutors')" class="text-right hover:text-white transition-colors">المعلمون</button>
+                        <button onclick="navigateTo('study-plan')" class="text-right hover:text-white transition-colors">خطة المذاكرة</button>
+                        <button onclick="navigateTo('qbank')" class="text-right hover:text-white transition-colors">بنك الأسئلة</button>
+                        <button onclick="navigateTo('about')" class="text-right hover:text-white transition-colors">عن الفريق</button>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold mb-3 text-sm">إشراف المشروع</h4>
+                    <p class="text-xs sm:text-sm text-slate-400">تم التصميم والتطوير بإشراف المعلمة: <span class="text-white font-bold">أشواق الهذلي</span></p>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <p>جميع الحقوق محفوظة &copy; 2026 تطبيق <span class="text-slate-300 font-bold">معيار</span></p>
+                <p>الاستعداد الذكي للاختبارات ✨</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- السكربت التفاعلي -->
+    <script>
+        // التنقل بين الصفحات (SPA)
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById(`page-${pageId}`);
+            if (target) target.classList.add('active');
+
+            // تحديث حالة أزرار شريط التنقل
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.page === pageId) {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-sm font-bold text-primary-600 bg-white shadow-sm transition-all';
+                } else {
+                    btn.className = 'nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:text-primary-600 transition-all';
+                }
+            });
+
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.page === pageId) {
+                    btn.className = 'mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-bold text-primary-600 bg-primary-50';
+                } else {
+                    btn.className = 'mobile-nav-btn w-full text-right px-4 py-3 rounded-xl text-base font-semibold text-slate-700 hover:bg-slate-50';
+                }
+            });
+
+            document.getElementById('mobile-menu').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (pageId === 'account') updateProfileDashboard();
+            lucide.createIcons();
+        }
+
+        // قائمة الجوال
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        });
+
+        // الإشعارات العائمة
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-slate-900 border-emerald-500 text-white px-5 py-3.5 rounded-2xl shadow-xl border-r-4 flex items-center gap-3 text-sm font-bold transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto';
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            requestAnimationFrame(() => toast.classList.remove('translate-y-4', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // =========================================
+        // 1. بيانات اختبار تحديد المستوى
+        // =========================================
+        const assessmentData = {
+            qudurat: {
+                name: 'القدرات العامة',
+                questions: [
+                    { skill: 'التناظر اللفظي', q: 'اختر العلاقة المشابهة لـ ( طبيب : مستشفى ) :', options: ['معلم : مدرسة', 'كتاب : ورقة', 'سيارة : شارع', 'نجار : خشب'], answer: 0 },
+                    { skill: 'الحساب والجبر', q: 'إذا كان سعر 3 أقلام يساوي 12 ريالاً، فكم سعر 7 أقلام؟', options: ['21 ريالاً', '24 ريالاً', '28 ريالاً', '36 ريالاً'], answer: 2 },
+                    { skill: 'إكمال الجمل', q: 'النجاح لا يحتاج إلى أقدام بل إلى ......... تدفعك للاستمرار عند ......... .', options: ['عزيمة - التعثر', 'سرعة - الفوز', 'راحة - التعب', 'أصدقاء - السفر'], answer: 0 },
+                    { skill: 'الهندسة', q: 'مربع محيطه 20 سم، فكم تبلغ مساحته بالسنتيمتر المربع؟', options: ['16', '20', '25', '100'], answer: 2 },
+                    { skill: 'الخطأ السياقي', q: 'حدد الكلمة الخطأ: "الصديق الحقيقي هو الذي يتخلى عنك وقت الشدة".', options: ['الحقيقي', 'يتخلى', 'وقت', 'الشدة'], answer: 1 }
+                ]
+            },
+            tahsili: {
+                name: 'الاختبار التحصيلي',
+                questions: [
+                    { skill: 'الرياضيات', q: 'ما مشتقة الدالة f(x) = 3x² + 5x ؟', options: ['6x + 5', '3x + 5', '6x² + 5', '3x²'], answer: 0 },
+                    { skill: 'الفيزياء', q: 'وحدة قياس القوة في النظام الدولي هي:', options: ['الجول', 'النيوتن', 'الواط', 'الباسكال'], answer: 1 },
+                    { skill: 'الكيمياء', q: 'الرابطة التي تنشأ بتشارك ذرتين بالإلكترونات تسمى:', options: ['أيونية', 'فلزية', 'تساهمية', 'هيدروجينية'], answer: 2 },
+                    { skill: 'الأحياء', q: 'العضية المسؤولة عن إنتاج الطاقة في الخلية هي:', options: ['الرايبوسومات', 'الميتوكوندريا', 'جهاز جولجي', 'النواة'], answer: 1 },
+                    { skill: 'الاحتمالات', q: 'عند رمي مكعب أرقام (1-6)، ما احتمال ظهور عدد زوجي؟', options: ['1/6', '1/3', '1/2', '2/3'], answer: 2 }
+                ]
+            },
+            step: {
+                name: 'اختبار كفايات اللغة STEP',
+                questions: [
+                    { skill: 'Grammar - Tenses', q: 'Sarah _______ to Riyadh three times since last year.', options: ['has traveled', 'traveled', 'is traveling', 'travel'], answer: 0 },
+                    { skill: 'Conditionals', q: 'If you study hard, you _______ a high score.', options: ['would get', 'will get', 'got', 'getting'], answer: 1 },
+                    { skill: 'Vocabulary', q: 'The instructions were so _______ that everyone understood them.', options: ['ambiguous', 'clear', 'complicated', 'hidden'], answer: 1 },
+                    { skill: 'Prepositions', q: 'We are looking forward _______ meeting our new trainer.', options: ['for', 'at', 'to', 'with'], answer: 2 },
+                    { skill: 'Reading', q: 'The word "significant" most closely means:', options: ['minor', 'important', 'unclear', 'temporary'], answer: 1 }
+                ]
+            }
+        };
+
+        let currentQuiz = null, currentQIndex = 0, userAnswers = [];
+        let lastAssessmentResult = { exam: 'qudurat', level: 'intermediate', scoreText: 'لم يتم الاختبار بعد' };
+
+        function startAssessment(type) {
+            currentQuiz = { type, ...assessmentData[type] };
+            currentQIndex = 0;
+            userAnswers = new Array(currentQuiz.questions.length).fill(null);
+            document.getElementById('quiz-selection').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+            document.getElementById('quiz-category-badge').textContent = currentQuiz.name;
+            renderCurrentQuestion();
+        }
+
+        function renderCurrentQuestion() {
+            const qObj = currentQuiz.questions[currentQIndex];
+            const total = currentQuiz.questions.length;
+            document.getElementById('quiz-progress-text').textContent = `السؤال ${currentQIndex + 1} من ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQIndex + 1) / total) * 100}%`;
+            document.getElementById('question-skill-tag').textContent = `المهارة: ${qObj.skill}`;
+            document.getElementById('question-text').textContent = qObj.q;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            qObj.options.forEach((opt, idx) => {
+                const isSelected = userAnswers[currentQIndex] === idx;
+                const btn = document.createElement('button');
+                btn.onclick = () => { userAnswers[currentQIndex] = idx; renderCurrentQuestion(); };
+                btn.className = `w-full text-right p-4 rounded-2xl border-2 font-bold text-base transition-all flex items-center justify-between ${isSelected ? 'border-primary-600 bg-primary-50 text-primary-800' : 'border-slate-200 bg-white hover:border-primary-300 text-slate-700'}`;
+                btn.innerHTML = `<span dir="auto">${opt}</span><span class="w-6 h-6 rounded-full border-2 flex items-center justify-center ${isSelected ? 'border-primary-600 bg-primary-600 text-white' : 'border-slate-300'}">${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}</span>`;
+                container.appendChild(btn);
+            });
+
+            const nextBtn = document.getElementById('next-question-btn');
+            nextBtn.disabled = userAnswers[currentQIndex] === null;
+            nextBtn.querySelector('span').textContent = currentQIndex === total - 1 ? 'عرض النتيجة' : 'السؤال التالي';
+            lucide.createIcons();
+        }
+
+        function nextQuestion() {
+            if (currentQIndex < currentQuiz.questions.length - 1) { currentQIndex++; renderCurrentQuestion(); }
+            else showAssessmentResult();
+        }
+
+        function showAssessmentResult() {
+            let correct = 0; const strengths = [], weaknesses = [];
+            currentQuiz.questions.forEach((q, idx) => {
+                if (userAnswers[idx] === q.answer) { correct++; strengths.push(q.skill); }
+                else weaknesses.push(q.skill);
+            });
+            const pct = Math.round((correct / currentQuiz.questions.length) * 100);
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.remove('hidden');
+            document.getElementById('result-exam-name').textContent = currentQuiz.name;
+            document.getElementById('result-score').textContent = `${pct}%`;
+            document.getElementById('result-raw').textContent = `(${correct} من ${currentQuiz.questions.length} صحيحة)`;
+
+            document.getElementById('strengths-list').innerHTML = strengths.length ? strengths.map(s => `<li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>إتقان في: <strong>${s}</strong></li>`).join('') : '<li class="text-slate-500">تحتاج لتأسيس بسيط وستتطور سريعاً!</li>';
+            document.getElementById('weaknesses-list').innerHTML = weaknesses.length ? weaknesses.map(w => `<li class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-500"></span>تدريب إضافي في: <strong>${w}</strong></li>`).join('') : '<li class="text-emerald-700 font-bold">ممتاز! أجبت على كل المهارات بنجاح.</li>';
+
+            const level = pct < 50 ? 'beginner' : (pct >= 80 ? 'advanced' : 'intermediate');
+            lastAssessmentResult = { exam: currentQuiz.type, level, scoreText: `${currentQuiz.name}: ${pct}%` };
+            document.getElementById('result-recommendation').textContent = `مستواك المقدر: ${level === 'beginner' ? 'مبتدئ' : level === 'advanced' ? 'متقدم' : 'متوسط'}. يمكنك الآن بناء خطتك.`;
+            lucide.createIcons();
+        }
+
+        function resetAssessment() {
+            document.getElementById('quiz-active').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-selection').classList.remove('hidden');
+        }
+
+        function applyResultToPlan() {
+            document.getElementById('plan-exam').value = lastAssessmentResult.exam;
+            document.getElementById('plan-level').value = lastAssessmentResult.level;
+            generateStudyPlan();
+            navigateTo('study-plan');
+            showToast('تم اعتماد نتيجة اختبارك في خطة المذاكرة!');
+        }
+
+        // =========================================
+        // 2. المعلمون والمدربون
+        // =========================================
+        const tutorsData = [
+            { id: 1, name: 'أ. عبدالمجيد العتيبي', specialty: 'قدرات', style: 'تجميعات واستراتيجيات', rating: '4.9', bio: 'تبسيط المسائل الحسابية والهندسية بطرق ذهنية سريعة تختصر وقت الحل.', color: 'bg-primary-600' },
+            { id: 2, name: 'أ. سارة الغامدي', specialty: 'قدرات', style: 'تأسيس عميق', rating: '4.8', bio: 'خبيرة القسم اللفظي وتحليل النصوص والتناظر اللفظي بأسلوب واضح.', color: 'bg-indigo-600' },
+            { id: 3, name: 'د. طارق الزهراني', specialty: 'تحصيلي', style: 'تأسيس عميق', rating: '5.0', bio: 'ربط قوانين الرياضيات والفيزياء بأمثلة بصرية مبسطة وملخصات مركزة.', color: 'bg-secondary-600' },
+            { id: 4, name: 'أ. نورة الشهري', specialty: 'تحصيلي', style: 'تفاعلي ومكثف', rating: '4.9', bio: 'خرائط ذهنية شاملة للكيمياء والأحياء مع اختبارات محاكاة أسبوعية.', color: 'bg-blue-600' },
+            { id: 5, name: 'أ. فيصل القحطاني', specialty: 'STEP', style: 'تجميعات واستراتيجيات', rating: '4.9', bio: 'تقنيات عملية لحل القواعد وقطع القراءة الطويلة في STEP بدقة عالية.', color: 'bg-violet-600' },
+            { id: 6, name: 'أ. لمى الحربي', specialty: 'STEP', style: 'تأسيس تفاعلي', rating: '4.7', bio: 'مثالية لبناء قاعدة قوية في المفردات والقواعد ومهارات الاستماع.', color: 'bg-purple-600' }
+        ];
+        let selectedTutor = null;
+
+        function filterTutorsBySpecialty(spec) {
+            document.querySelectorAll('.tutor-tab').forEach(btn => {
+                btn.className = btn.dataset.spec === spec 
+                    ? 'tutor-tab px-4 py-2.5 rounded-xl text-sm font-bold bg-primary-600 text-white shadow-sm transition-all'
+                    : 'tutor-tab px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-primary-50 transition-all';
+            });
+            const list = spec === 'all' ? tutorsData : tutorsData.filter(t => t.specialty === spec);
+            renderTutors(list);
+        }
+
+        function renderTutors(list) {
+            document.getElementById('tutors-grid').innerHTML = list.map(t => {
+                const isBooked = selectedTutor && selectedTutor.id === t.id;
+                return `
+                <div class="bg-white rounded-3xl p-6 border ${isBooked ? 'border-primary-600 ring-2 ring-primary-600/20' : 'border-slate-200/80'} shadow-sm card-hover flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl ${t.color} text-white flex items-center justify-center font-black text-lg">${t.name.split(' ')[1][0]}</div>
+                                <div>
+                                    <h3 class="font-extrabold text-slate-900">${t.name}</h3>
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${t.specialty}</span>
+                                </div>
+                            </div>
+                            <span class="flex items-center gap-1 bg-amber-50 text-amber-600 px-2 py-1 rounded-lg text-xs font-bold"><i data-lucide="star" class="w-3.5 h-3.5 fill-amber-400"></i> ${t.rating}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-4">${t.bio}</p>
+                    </div>
+                    <div class="pt-4 border-t border-slate-100">
+                        <div class="text-xs text-slate-500 mb-3">أسلوب الشرح: <strong>${t.style}</strong></div>
+                        <button onclick="chooseTutor(${t.id})" class="w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${isBooked ? 'bg-emerald-600 text-white' : 'bg-primary-50 hover:bg-primary-600 text-primary-700 hover:text-white'}">
+                            <i data-lucide="${isBooked ? 'check-circle' : 'calendar-plus'}" class="w-4 h-4"></i>
+                            <span>${isBooked ? 'تم اختيار المعلم / حجز الجلسة' : 'اختيار المعلم / حجز جلسة'}</span>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function chooseTutor(id) {
+            selectedTutor = tutorsData.find(t => t.id === id);
+            renderTutors(tutorsData);
+            showToast(`تم اختيار ${selectedTutor.name} بنجاح!`);
+        }
+
+        // =========================================
+        // 3. خطة المذاكرة الشخصية
+        // =========================================
+        const planTemplates = {
+            qudurat: {
+                title: 'القدرات العامة',
+                beginner: [
+                    { day: 'اليوم 1', title: 'تأسيس الحساب والكسور والنسب المئوية', duration: '60 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'استراتيجيات التناظر اللفظي وحل 25 سؤالاً', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'أساسيات الهندسة (المثلثات والدوائر)', duration: '60 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'إكمال الجمل والخطأ السياقي', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'اختبار تجريبي قصير (كمي + لفظي)', duration: '50 دقيقة', done: false }
+                ],
+                intermediate: [
+                    { day: 'اليوم 1', title: 'مراجعة الجبر والمعادلات وحل 30 مسألة', duration: '60 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'تحليل قطع استيعاب المقروء', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'مسائل المقارنات الهندسية والرسوم البيانية', duration: '60 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'حل تجميعات اللفظي الحديثة', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'محاكاة اختبار قدرات كامل بوقت محدد', duration: '90 دقيقة', done: false }
+                ],
+                advanced: [
+                    { day: 'اليوم 1', title: 'أصعب مسائل التجميعات الكمية بأسرع استراتيجية', duration: '60 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'إتقان الارتباط والاختلاف والمفردة الشاذة', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'تحدي السرعة: 40 سؤال كمي في 40 دقيقة', duration: '40 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'مراجعة دفتر الأخطاء الشائعة', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'اختبار محاكي نهائي لقياس الجاهزية', duration: '90 دقيقة', done: false }
+                ]
+            },
+            tahsili: {
+                title: 'الاختبار التحصيلي',
+                beginner: [
+                    { day: 'اليوم 1', title: 'رياضيات: الدوال والمتباينات والمصفوفات', duration: '60 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'فيزياء: قوانين نيوتن والحركة', duration: '60 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'كيمياء: الجدول الدوري والروابط الكيميائية', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'أحياء: تركيب الخلية والتصنيف الحديث', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'اختبار تجميعي شامل للأسبوع', duration: '60 دقيقة', done: false }
+                ],
+                intermediate: [
+                    { day: 'اليوم 1', title: 'رياضيات: النهايات والاشتقاق والتكامل', duration: '60 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'فيزياء: الكهرباء والمغناطيسية', duration: '60 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'كيمياء: الحسابات الكيميائية والأحماض', duration: '60 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'أحياء: الوراثة وأجهزة جسم الإنسان', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'حل 50 سؤالاً من تجميعات التحصيلي', duration: '60 دقيقة', done: false }
+                ],
+                advanced: [
+                    { day: 'اليوم 1', title: 'مراجعة أفكار الرياضيات المتكررة', duration: '60 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'الفيزياء الحديثة والبصريات', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'الكيمياء العضوية والكهربائية', duration: '55 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'علم البيئة والتنوع الحيوي', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'اختبار محاكي شامل للمواد العلمية', duration: '90 دقيقة', done: false }
+                ]
+            },
+            step: {
+                title: 'اختبار كفايات اللغة STEP',
+                beginner: [
+                    { day: 'اليوم 1', title: 'قواعد: الأزمنة الأساسية', duration: '50 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'حفظ 30 مفردة أكاديمية شائعة', duration: '40 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'تدريب استماع لمحادثات قصيرة', duration: '40 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'قراءة قطعة قصيرة وأسئلة الفهم', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'اختبار تجريبي مصغر', duration: '50 دقيقة', done: false }
+                ],
+                intermediate: [
+                    { day: 'اليوم 1', title: 'قواعد: الجمل الشرطية والمبني للمجهول', duration: '50 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'استنتاج معنى الكلمة من السياق', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'تحليل الأخطاء الكتابية', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'حل قطعتي استيعاب مقروء', duration: '55 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'محاكاة قسم القواعد والاستيعاب', duration: '60 دقيقة', done: false }
+                ],
+                advanced: [
+                    { day: 'اليوم 1', title: 'مراجعة القواعد المتقدمة وحروف الجر', duration: '45 دقيقة', done: true },
+                    { day: 'اليوم 2', title: 'قطع القراءة الطويلة والمعقدة', duration: '60 دقيقة', done: false },
+                    { day: 'اليوم 3', title: 'تمارين استماع متقدمة', duration: '45 دقيقة', done: false },
+                    { day: 'اليوم 4', title: 'مراجعة تجميعات STEP الحديثة', duration: '50 دقيقة', done: false },
+                    { day: 'اليوم 5', title: 'اختبار STEP تجريبي كامل', duration: '120 دقيقة', done: false }
+                ]
+            }
+        };
+        let currentPlanTasks = [];
+
+        function initDefaultDate() {
+            const dateInput = document.getElementById('plan-date');
+            const future = new Date(); future.setDate(future.getDate() + 30);
+            dateInput.value = future.toISOString().split('T')[0];
+            const updateHint = () => {
+                const diff = Math.max(1, Math.ceil((new Date(dateInput.value) - new Date()) / 86400000));
+                document.getElementById('days-remaining-hint').textContent = `متبقي على اختبارك تقريباً: ${diff} يوم`;
+            };
+            updateHint();
+            dateInput.addEventListener('change', updateHint);
+        }
+
+        function generateStudyPlan(e) {
+            if (e) e.preventDefault();
+            const exam = document.getElementById('plan-exam').value;
+            const level = document.getElementById('plan-level').value;
+            currentPlanTasks = JSON.parse(JSON.stringify(planTemplates[exam][level]));
+            document.getElementById('active-plan-badge').textContent = `خطة مخصصة: ${planTemplates[exam].title}`;
+            renderPlanTasks();
+            if (e) showToast('تم توليد خطتك الأسبوعية بنجاح!');
+        }
+
+        function renderPlanTasks() {
+            document.getElementById('plan-tasks-container').innerHTML = currentPlanTasks.map((t, idx) => `
+                <div onclick="currentPlanTasks[${idx}].done = !currentPlanTasks[${idx}].done; renderPlanTasks();" class="cursor-pointer p-4 rounded-2xl border transition-all flex items-center justify-between gap-4 ${t.done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/70 hover:bg-white border-slate-200/80'}">
+                    <div class="flex items-center gap-4">
+                        <div class="w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${t.done ? 'bg-emerald-500 text-white' : 'bg-white border-2 border-slate-300'}">${t.done ? '<i data-lucide="check" class="w-4 h-4"></i>' : ''}</div>
+                        <div>
+                            <div class="flex items-center gap-2"><span class="text-xs font-extrabold px-2 py-0.5 rounded ${t.done ? 'bg-emerald-100 text-emerald-700' : 'bg-primary-100 text-primary-700'}">${t.day}</span><span class="text-xs text-slate-500">${t.duration}</span></div>
+                            <h4 class="font-bold text-sm sm:text-base mt-1 ${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${t.title}</h4>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold ${t.done ? 'text-emerald-600' : 'text-slate-400'} hidden sm:inline">${t.done ? 'مكتمل' : 'اضغط للإنجاز'}</span>
+                </div>`).join('');
+            const pct = Math.round((currentPlanTasks.filter(t => t.done).length / currentPlanTasks.length) * 100);
+            document.getElementById('plan-progress-bar').style.width = `${pct}%`;
+            document.getElementById('plan-progress-text').textContent = `${pct}%`;
+            lucide.createIcons();
+        }
+
+        // =========================================
+        // 4. بنك الأسئلة
+        // =========================================
+        const qbankData = [
+            { id: 1, category: 'qudurat-quant', catLabel: 'قدرات - كمي', q: 'إذا كان 25% من عدد ما يساوي 40، فما هو ذلك العدد؟', options: ['120', '160', '200', '100'], answer: 1, exp: '25% تعني الربع (1/4)، إذن العدد الكامل = 40 × 4 = 160.' },
+            { id: 2, category: 'qudurat-verbal', catLabel: 'قدرات - لفظي', q: 'اختر التناظر اللفظي الصحيح لـ ( غمد : سيف ) :', options: ['عرين : أسد', 'ماء : كأس', 'شجرة : غصن', 'قلم : حبر'], answer: 0, exp: 'الغمد بيت السيف، والعرين بيت الأسد (علاقة مكانية).' },
+            { id: 3, category: 'tahsili-sci', catLabel: 'تحصيلي - علمي', q: 'أي الكميات التالية قياسية وليست متجهة؟', options: ['الإزاحة', 'التسارع', 'الكتلة', 'القوة'], answer: 2, exp: 'الكتلة تُحدد بالمقدار فقط دون اتجاه.' },
+            { id: 4, category: 'step-eng', catLabel: 'STEP - إنجليزي', q: 'The new library _______ next month by the Minister.', options: ['will open', 'will be opened', 'opened', 'is opening'], answer: 1, exp: 'مبني للمجهول في المستقبل (Future Passive): will + be + V3.' }
+        ];
+        const qbankAnswers = {};
+
+        function filterQbank(cat) {
+            document.querySelectorAll('.qbank-tab').forEach(btn => {
+                btn.className = btn.dataset.cat === cat ? 'qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-primary-600 text-white shadow-sm' : 'qbank-tab px-5 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 hover:bg-primary-50 border border-slate-200';
+            });
+            const list = cat === 'all' ? qbankData : qbankData.filter(q => q.category === cat);
+            document.getElementById('qbank-list').innerHTML = list.map((item, i) => {
+                const chosen = qbankAnswers[item.id]; const answered = chosen !== undefined;
+                return `
+                <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-4"><span class="text-xs font-extrabold px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700">${item.catLabel}</span><span class="text-xs font-bold text-slate-400">سؤال #${i + 1}</span></div>
+                    <h3 class="text-lg font-bold text-slate-900 mb-5" dir="auto">${item.q}</h3>
+                    <div class="grid sm:grid-cols-2 gap-3">${item.options.map((opt, oi) => {
+                        let cls = 'border-slate-200 bg-slate-50/70 hover:border-primary-300 text-slate-700';
+                        if (answered) {
+                            if (oi === item.answer) cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold';
+                            else if (oi === chosen) cls = 'border-rose-500 bg-rose-50 text-rose-900';
+                            else cls = 'border-slate-100 bg-slate-50/40 text-slate-400 opacity-70';
+                        }
+                        return `<button onclick="qbankAnswers[${item.id}]=${oi}; filterQbank('${cat}');" ${answered ? 'disabled' : ''} class="text-right p-4 rounded-2xl border-2 font-semibold text-sm transition-all" dir="auto">${opt}</button>`;
+                    }).join('')}</div>
+                    ${answered ? `<div class="mt-4 p-4 rounded-2xl ${chosen === item.answer ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'} text-sm"><strong>${chosen === item.answer ? 'إجابة صحيحة!' : 'توضيح:'}</strong> ${item.exp}</div>` : ''}
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        // =========================================
+        // 5. فريق العمل
+        // =========================================
+        const teamMembers = [
+            { name: 'وجنات الشريف', role: 'قائدة المشروع', desc: 'تنظيم المشروع ومتابعة تنفيذ المهام.', color: 'from-primary-600 to-secondary-600' },
+            { name: 'زهراء العمشاني', role: 'مسؤولة المحتوى', desc: 'إعداد محتوى القدرات والتحصيلي و STEP.', color: 'from-indigo-500 to-primary-600' },
+            { name: 'مروه رحمه الله', role: 'مسؤولة المعلمين', desc: 'البحث عن المعلمين والمدربين وتنظيم بياناتهم.', color: 'from-blue-500 to-secondary-600' },
+            { name: 'جوري الصميلي', role: 'مسؤولة التصميم', desc: 'تصميم واجهة التطبيق وأقسامه.', color: 'from-violet-500 to-purple-600' },
+            { name: 'عبير الجحدلي', role: 'مسؤولة الاختبارات', desc: 'إعداد فكرة اختبار تحديد المستوى وبنك الأسئلة.', color: 'from-primary-500 to-indigo-600' },
+            { name: 'وصايف فهد', role: 'مسؤولة التقييم', desc: 'مراجعة المشروع وجمع الملاحظات والتحسينات.', color: 'from-secondary-500 to-blue-600' },
+            { name: 'ندى عبدالسلام', role: 'مسؤولة التسويق', desc: 'التعريف بالتطبيق وجذب المستخدمين.', color: 'from-purple-500 to-indigo-600' }
+        ];
+
+        function renderTeam() {
+            document.getElementById('team-grid').innerHTML = teamMembers.map(m => `
+                <div class="bg-slate-50 rounded-3xl p-6 border border-slate-200/80 card-hover text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br ${m.color} text-white flex items-center justify-center text-2xl font-black mx-auto mb-4 shadow-md">${m.name[0]}</div>
+                    <h4 class="font-extrabold text-slate-900 text-lg">${m.name}</h4>
+                    <span class="inline-block text-xs font-bold text-primary-700 bg-primary-50 px-3 py-1 rounded-full mt-1.5 mb-3">${m.role}</span>
+                    <p class="text-xs text-slate-600 leading-relaxed">${m.desc}</p>
+                </div>`).join('');
+        }
+
+        // =========================================
+        // 6. نظام تسجيل الدخول / ملف الطالب
+        // =========================================
+        let authMode = 'login';
+        let currentUser = null;
+
+        function switchAuthMode(mode) {
+            authMode = mode;
+            const isSignup = mode === 'signup';
+            document.getElementById('auth-name-group').classList.toggle('hidden', !isSignup);
+            document.getElementById('auth-title').textContent = isSignup ? 'إنشاء حساب جديد في معيار' : 'تسجيل الدخول إلى معيار';
+            document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب والدخول' : 'دخول إلى حسابي';
+            document.getElementById('tab-login').className = isSignup ? 'flex-1 py-2 rounded-lg text-sm font-semibold text-slate-600' : 'flex-1 py-2 rounded-lg text-sm font-bold bg-white text-primary-600 shadow-sm';
+            document.getElementById('tab-signup').className = isSignup ? 'flex-1 py-2 rounded-lg text-sm font-bold bg-white text-primary-600 shadow-sm' : 'flex-1 py-2 rounded-lg text-sm font-semibold text-slate-600';
+        }
+
+        function handleAuthSubmit(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const nameInput = document.getElementById('auth-name').value;
+            currentUser = { name: (authMode === 'signup' && nameInput) ? nameInput : email.split('@')[0], email };
+            document.getElementById('header-account-text').textContent = 'حسابي';
+            updateProfileDashboard();
+            showToast(`أهلاً بك في معيار يا ${currentUser.name}!`);
+        }
+
+        function updateProfileDashboard() {
+            const authBox = document.getElementById('auth-box');
+            const dashboard = document.getElementById('profile-dashboard');
+            if (!currentUser) {
+                authBox.classList.remove('hidden');
+                dashboard.classList.add('hidden');
+                return;
+            }
+            authBox.classList.add('hidden');
+            dashboard.classList.remove('hidden');
+            document.getElementById('profile-avatar').textContent = currentUser.name[0];
+            document.getElementById('profile-name').textContent = `أهلاً بك، ${currentUser.name}`;
+            document.getElementById('profile-email').textContent = currentUser.email;
+            document.getElementById('profile-last-score').textContent = lastAssessmentResult.scoreText;
+            const pct = currentPlanTasks.length ? Math.round((currentPlanTasks.filter(t => t.done).length / currentPlanTasks.length) * 100) : 0;
+            document.getElementById('profile-plan-progress').textContent = `${pct}%`;
+            document.getElementById('profile-selected-tutor').textContent = selectedTutor ? selectedTutor.name : 'لم تختر مدرباً بعد';
+            lucide.createIcons();
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            document.getElementById('header-account-text').textContent = 'تسجيل الدخول';
+            updateProfileDashboard();
+            showToast('تم تسجيل الخروج بنجاح');
+        }
+
+        // التشغيل الأولي
+        document.addEventListener('DOMContentLoaded', () => {
+            initDefaultDate();
+            renderTutors(tutorsData);
+            generateStudyPlan();
+            filterQbank('all');
+            renderTeam();
+            navigateTo('home');
+        });
+    </script>
+</body>
+</html>
